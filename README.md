@@ -1,2 +1,36 @@
-# invoice-review-assistant
-React and FastAPI app for reviewing PDF invoices and validating totals.
+# Invoice Review Assistant
+
+Upload a text-based PDF invoice and see its invoice number, issue date, subtotal, tax, and printed total. The backend uses exact decimal arithmetic to flag a total that differs from subtotal plus tax. Missing, invalid, and ambiguous fields are flagged for review.
+
+The arithmetic check covers simple, single-currency invoices with an explicit tax amount and a dot decimal separator. Invoices with discounts, shipping, withholding, or other adjustments may need manual review. A pass means the extracted fields were present and the tested amounts match.
+
+## Run locally on Windows
+
+Use Python 3.11 or later and Node.js 22.12 or later. From the extracted project directory, run:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+npm.cmd install
+npm.cmd run build
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --port 8000
+```
+
+Open the [app on port 8000](http://127.0.0.1:8000) or the [FastAPI docs](http://127.0.0.1:8000/docs). Select **Valid invoice**, **Wrong total**, or **Missing number**, then choose **Review invoice**. The valid sample passes. The wrong-total sample shows a difference of 100.00. The missing-number sample needs review even though its amounts match.
+
+For frontend development, run `npm.cmd run dev` in another terminal while the API is running on port 8000. On macOS/Linux use `.venv/bin/python` and `npm` in place of the Windows commands.
+
+## Enable Gemini
+
+The app starts in local mode, which extracts explicitly labeled values from the PDF text. For Gemini mode, set `INVOICE_MODE=gemini` and provide `GEMINI_API_KEY` through the server environment. Set `GEMINI_MODEL` if you need a different model from the default, `gemini-3.5-flash-lite`. Start or restart Uvicorn after setting the variables.
+
+Gemini mode sends selectable text from the invoice to the provider. Use the synthetic files for demos. PDF bytes and invoice details are not persisted by the app.
+
+## Test
+
+```powershell
+python -m unittest discover -s tests -p test_review.py -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+The first command checks extraction and amount validation with plain text and uses the Python standard library only. The second also uploads the synthetic PDFs to the FastAPI test client. Recreate the included fixtures with `python tests/make_samples.py`.
