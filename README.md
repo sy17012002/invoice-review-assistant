@@ -34,3 +34,38 @@ python -m unittest discover -s tests -p test_review.py -v
 ```
 
 The first command checks extraction and amount validation with plain text and uses the Python standard library only. The second also uploads the synthetic PDFs to the FastAPI test client. Recreate the included fixtures with `python tests/make_samples.py`.
+
+## Run with Docker
+
+```bash
+docker build -t invoice-review-assistant .
+docker run --rm -p 8080:8080 invoice-review-assistant
+```
+
+Open [the app on port 8080](http://localhost:8080). The Dockerfile uses Node to build React and Python to serve the result and run FastAPI.
+
+## Deploy to Google Cloud Run
+
+Use a billing-enabled Google Cloud project and an authenticated Google Cloud CLI or Cloud Shell. Set `PROJECT_ID` to your project ID and run these commands from the repository root:
+
+```bash
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com --project="$PROJECT_ID"
+gcloud run deploy invoice-review-assistant \
+  --source . \
+  --project "$PROJECT_ID" \
+  --region asia-south1 \
+  --port 8080 \
+  --set-env-vars INVOICE_MODE=local \
+  --no-allow-unauthenticated \
+  --max-instances 1
+```
+
+Cloud Build uses the Dockerfile to build the image. For build service account requirements, see [Google Cloud's source deployment guide](https://cloud.google.com/run/docs/configuring/services/build-service-account).
+
+To open the private deployment, run:
+
+```bash
+gcloud run services proxy invoice-review-assistant --project "$PROJECT_ID" --region asia-south1 --port 8080
+```
+
+Open [localhost:8080](http://localhost:8080), or use **Web Preview → Preview on port 8080** in Cloud Shell. The deployed service was tested with three synthetic PDFs. The valid invoice passed, the wrong total showed a difference of 100.00, and the missing invoice number was flagged for review.
