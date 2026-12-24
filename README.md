@@ -4,6 +4,23 @@ Upload a text-based PDF invoice and see its invoice number, issue date, subtotal
 
 The arithmetic check covers simple, single-currency invoices with an explicit tax amount and a dot decimal separator. Invoices with discounts, shipping, withholding, or other adjustments may need manual review. A pass means the extracted fields were present and the tested amounts match.
 
+## Agentic review workflow
+
+LangGraph orchestrates extraction, deterministic Decimal validation, and conditional routing:
+
+```mermaid
+flowchart TD
+    A[PDF extraction request] --> B[Extract facts]
+    B -->|Transient provider error; max 2 attempts| B
+    B --> C[Validate fields and amounts]
+    C -->|No issue| D[Checks passed]
+    C -->|Missing, ambiguous or inconsistent| E[Manual review required]
+    E --> F[Reviewer transcribes printed fields]
+    F --> C
+```
+
+The existing multipart POST /api/invoices/review response now includes a workflow trace, number of extraction attempts, and disposition. POST /api/invoices/revalidate accepts reviewer-transcribed values, reruns the graph's validation route without calling Gemini, and labels the result as manual. Passing the arithmetic checks is not payment authorization or proof that manually entered values match the original PDF. No invoice data is persisted by this demo: manual revalidation is a new request, not durable LangGraph interrupt/checkpoint resume. Persistent review queues would need authenticated users, per-invoice access control, encrypted storage and a durable checkpointer.
+
 ## Run locally on Windows
 
 Use Python 3.11 or later and Node.js 22.12 or later. From the extracted project directory, run:

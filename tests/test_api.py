@@ -23,6 +23,9 @@ class InvoiceApiTests(unittest.TestCase):
                     self.assertEqual(response.status_code, 200)
                     self.assertEqual(response.json()["status"], status)
                     self.assertEqual(response.json()["difference"], difference)
+                    self.assertEqual(response.json()["workflow"]["extraction_attempts"], 1)
+                    self.assertEqual(response.json()["workflow"]["disposition"],
+                                     "checks_passed" if status == "Passed" else "manual_review_required")
 
     def test_rejects_non_pdf(self):
         with TestClient(create_app("local")) as client:
